@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walking on words</title>
+<meta name="claude:search" content="A typing and word game where the words you type become a bridge over the sea. You choose any word for its shape: tall letters like b and l ring bells, hanging letters like g and y hook fish, and the wrong shape gets struck by clouds or stung by jellyfish while a tide follows behind. Yellow sky, red letters, teal water, eight crossings plus open sea. Also a word puzzle, typing runner or ascender and descender game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@800;900&family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--sun:#ffc933;--sea:#07505c;--deep:#053a45;--red:#e3321f;--ink:#0c2a31;--foam:#fff8e1;--mono:"Azeret Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--deep)}
+body{margin:0;background:var(--sun);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+header,.deck,.log{padding-inline:max(16px,calc((100vw - 1180px)/2))}
+header{display:flex;flex-wrap:wrap;gap:10px 32px;align-items:end;justify-content:space-between;padding-block:18px 8px}
+h1{font:800 clamp(27px,4.4vw,42px)/1.05 var(--mono);letter-spacing:-.05em;margin:0}
+header p{margin:4px 0 0}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+button{font:600 16px/1 "Hanken Grotesk",system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--foam);color:var(--ink);cursor:pointer}
+button:hover{background:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+nav button{background:none;min-width:36px;padding:0 9px;position:relative}
+nav button:hover{background:#ffdf80}
+nav button[aria-current=true]{background:var(--ink);color:var(--foam)}
+nav i{position:absolute;left:9px;right:9px;bottom:6px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--red) var(--done),#0c2a3133 var(--done))}
+.scene{position:relative}
+canvas{display:block}
+#view{width:100%;cursor:text;touch-action:manipulation}
+.hud{display:grid;grid-template-columns:auto auto auto minmax(60px,1fr);gap:4px 20px;align-items:center;padding:4px max(16px,calc((100vw - 1180px)/2)) 8px;font-weight:600}
+.track{height:6px;border-radius:3px;background:#0c2a3126;position:relative}
+.track b,.track u{position:absolute;top:0;left:0;height:6px;border-radius:3px;background:var(--red)}
+.track u{background:#0f8a8f}
+#end{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:#07505cb3}
+#end[hidden]{display:none}
+#end>div{background:var(--foam);border-radius:16px;padding:20px 24px;max-width:560px;width:100%;max-height:100%;overflow:auto}
+h2{font:800 clamp(22px,3vw,30px)/1.1 var(--mono);letter-spacing:-.04em;margin:0}
+.verse{font:800 17px/1.35 var(--mono);letter-spacing:-.03em;color:var(--red);margin:10px 0;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.go{background:var(--red);color:#fff}.go:hover{background:#c42515}
+#end button:not(.go){background:#f1e3b4}
+.deck{background:var(--sea);color:var(--foam);padding-block:14px 36px}
+#say{margin:0 0 10px;min-height:3em;max-width:68ch}
+#word{flex:1 1 170px;height:56px;border:0;border-radius:10px;padding:0 16px;font:800 26px/1 var(--mono);letter-spacing:-.02em;background:var(--foam);color:var(--red)}
+#word::placeholder{color:#5f6d69;font:400 17px "Hanken Grotesk",system-ui,sans-serif;letter-spacing:0}
+form button{min-height:56px}
+.quiet{background:#0f6b78;color:var(--foam)}.quiet:hover{background:#15808e}
+label{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;margin-right:16px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:18px 28px;margin:22px 0 0;padding:0;list-style:none}
+.key li{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center}
+.key b{display:block;font:800 19px/1.25 var(--mono);letter-spacing:.02em}
+.log{background:var(--deep);color:var(--foam);padding-block:36px 64px}
+.log ol{list-style:none;margin:16px 0 0;padding:0;columns:340px;column-gap:40px}
+.log li{break-inside:avoid;padding:0 0 24px}
+.log .verse{color:#ffc933;margin:4px 0}
+.log small{font-size:14px;color:#b9d6d3}
+.log .none{color:#b9d6d3;margin:10px 0 0;max-width:60ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){header{padding-top:12px;row-gap:2px}nav{gap:0;margin-inline:-6px}nav button{min-width:33px;padding:0 6px}nav i{left:6px;right:6px}.deck{display:flex;flex-direction:column}#say{order:1;margin:10px 0 0}#say~.row:not(form){order:2}#key{order:3}.hud{grid-template-columns:1fr auto auto;font-size:15px;gap:4px 14px}.track{grid-column:1/-1}#say{font-size:15px}#end>div{padding:14px 16px}.verse{font-size:15px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Walking on words</h1><p>Type any word and it becomes the bridge.</p></div>
+  <nav id="levels" aria-label="Crossings"></nav>
+</header>
+<main>
+  <div class="hud"><span id="name"></span><span id="bells"></span><span id="fish"></span><div class="track" aria-hidden="true"><b id="done"></b><u id="tide"></u></div></div>
+  <div class="scene">
+    <canvas id="view" role="img" aria-label="A small walker crossing the sea on a bridge made of the letters you type" aria-describedby="ahead"></canvas>
+    <div id="end" hidden><div role="dialog" aria-labelledby="endTitle"><h2 id="endTitle"></h2><p class="verse" id="endVerse"></p><p id="endScore" style="margin:0 0 14px"></p><div class="row" id="endRow"></div></div></div>
+  </div>
+  <p id="ahead" class="sr"></p>
+  <section class="deck">
+    <p id="say" role="status"></p>
+    <form class="row" id="form">
+      <label for="word" class="sr">Your next word</label>
+      <input id="word" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="14" placeholder="Type a word, then space">
+      <button class="go" type="submit">Lay it down</button>
+      <button class="quiet" type="button" id="hint">Suggest a word (?)</button>
+      <button class="quiet" type="button" id="again">Start over</button>
+    </form>
+    <div class="row" style="margin-top:8px">
+      <label><input type="checkbox" id="calm"> Calm sea, no tide</label>
+      <label><input type="checkbox" id="sound" checked> Sound</label>
+    </div>
+    <ul class="key" id="key"></ul>
+  </section>
+  <section class="log">
+    <h2>Bridges you’ve written</h2>
+    <p class="none" id="none">Finish a crossing and the words you walked on are kept here, on this device.</p>
+    <ol id="log"></ol>
+  </section>
+</main>
+<script src="rules.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
